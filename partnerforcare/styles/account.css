@@ -1,0 +1,52 @@
+:root {
+    --brand-green: #00BF63;
+    --brand-grey: rgb(136, 136, 136);
+    --border-grey: rgb(204, 204, 204);
+    --border-grey-light: rgb(238, 238, 238);
+
+    --otslr-green: #00BF63;
+    --otslr-dark-grey: #414444;
+    --otslr-medium-grey: #6d6d6d;
+    --otslr-medium-light-grey: #a8a8a8;
+    --otslr-light-grey: #ddddde;
+    --otslr-beige: #dcd4cb;
+
+    --white: white;
+    --otslr-white: white;
+
+    --black: rgb(0, 0, 0);
+    --red: rgb(153, 27, 27);
+
+    --active: rgb(220, 252, 231);
+    --active-alt: rgb(22, 101, 52);
+    --canceled: var(--red);
+    --pending: rgb(255, 255, 0);
+}
+
+.otslr-header-main-action {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    column-gap: 20px;
+}
+
+.otslr-header-main-action a.otslr-add-patient-button__button {
+    background: transparent !important;
+    border: 3px solid white;
+    border-radius: 7px;
+    height: 42px;
+    font-size: 16px;
+    line-height: 15px;
+    color: white;
+    margin: 7px;
+    display: flex;
+    align-items: center;
+    width: 140px;
+    text-align: center;
+    justify-content: center;
+}
+
+
+.gpnf-add-entry {
+
+}

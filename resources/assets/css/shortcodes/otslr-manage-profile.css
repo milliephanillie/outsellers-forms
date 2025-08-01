@@ -1,0 +1,135 @@
+:root {
+    --brand-green: #00BF63;
+    --brand-grey: rgb(136, 136, 136);
+    --border-grey: rgb(204, 204, 204);
+    --border-grey-light: rgb(238, 238, 238);
+
+    --otslr-green: #00BF63;
+    --otslr-dark-grey: #414444;
+    --otslr-medium-grey: #6d6d6d;
+    --otslr-medium-light-grey: #a8a8a8;
+    --otslr-light-grey: #ddddde;
+    --otslr-beige: #dcd4cb;
+
+    --otslr-white: white;
+
+    --black: rgb(0, 0, 0);
+    --red: rgb(153, 27, 27);
+
+    --active: rgb(220, 252, 231);
+    --active-alt: rgb(22, 101, 52);
+    --canceled: var(--red);
+    --pending: rgb(255, 255, 0);
+}
+
+/* edit username */
+
+.edit-username-form {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.edit-username-form i {
+    color: var(--brand-light-grey);
+    font-size: 15px;
+}
+
+.edit-username-form i {
+    color: var(--brand-beige);
+    font-size: 15px;
+}
+
+.edit-username-form label {
+    font-size: 14px;
+    line-height: 24px;
+    color: var(--brand-dark-grey);
+    margin-bottom: 5px;
+}
+
+.edit-username-form input[type=text],
+.edit-username-form input[type=email] {
+    margin-bottom: 10px;
+}
+
+@media (max-width: 768px) {
+    .edit-username-form button.loader-default {
+        width: 100%;
+    }  
+}
+
+span.required {
+    color: var(--otslr-dark-grey);
+}
+
+.edit-username-form input.invalid,
+#otslr-change-password-form input.invalid {
+    border: 1px solid  var(--red) !important;
+}
+
+.edit-username-form input.invalid:focus,
+#otslr-change-password-form input.invalid:focus {
+    border: 1px solid  var(--red) !important;
+}
+
+#otslr-change-password-form input.valid {
+    border: 1px solid var(--brand-green);
+}
+
+.edit-username-form input:focus,
+#otslr-change-password-form input:focus {
+    border: 1px solid var(--brand-green) !important;
+}
+
+.otslr-password-strength {
+    border-top: 1px solid var(--border-grey);
+    padding-top: 20px;
+    margin-top: 20px;
+}
+
+#otslr-change-password-form {
+    max-width: 800px;
+}
+
+
+#otslr-edit-user-name-form,
+#otslr-edit-user-name-form input[type=text],
+#otslr-edit-user-name-form input[type=email],
+#otslr-edit-user-name-form input[type=phone],
+#otslr-edit-user-name-form input[type=password],
+#otslr-edit-user-name-form input[type=date] {
+    width: 100%;
+    max-width: 475px;
+}
+
+/* change passwword */
+#otslr-change-password-form,
+#otslr-change-password-form input[type=text],
+#otslr-change-password-form input[type=email],
+#otslr-change-password-form input[type=password] {
+    width: 100%;
+    max-width: 475px;
+}
+
+#otslr-change-password-form .form-group {
+    margin-bottom: 20px;
+    position: relative;
+}
+
+#otslr-change-password-form .form-group label {
+    display:block;
+    font-size: 13px;
+}
+
+.otslr-plus-password-eye-btn:hover,
+.otslr-plus-password-eye-btn:focus {
+    color: var(--black) !important;
+    box-shadow: none !important;
+}
+
+
+.otslr-password-wrapper {
+    display: flex;
+    align-items: center;
+}

@@ -1,0 +1,15 @@
+{
+    "name": "philiparudy/otslr-forms",
+    "autoload": {
+        "psr-4": {
+            "OtslrForms\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Philip Rudy",
+            "email": "me@philiparudy.com"
+        }
+    ],
+    "require": {}
+}

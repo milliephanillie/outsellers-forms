@@ -1,0 +1,290 @@
+<?php
+namespace OtslrForms\Routes;
+
+class OtslrMembersRoute extends OtslrRoutes {
+    protected $routes = [
+        'create-member' => [
+            'methods' => 'POST',
+            'callback' => 'create_member',
+            'path' => '/create-member',
+            'permission_callback' => '__return_true',
+        ],
+        'update-user' => [
+            'methods' => 'POST',
+            'callback' => 'update_user',
+            'path' => '/update-user',
+            'permission_callback' => '__return_true'
+        ],
+        'update-subscription' => [
+            'methods' => 'POST',
+            'callback' => 'update_subscription',
+            'path' => '/update-subscription',
+            'permission_callback' => '__return_true'
+        ],
+        'create-user-in-auth0-rest' => [
+            'methods' => 'POST',
+            'callback' => 'create_user_in_auth0_rest',
+            'path' => '/create-user-in-auth0-rest',
+            'permission_callback' => '__return_true'
+        ],
+    ];
+
+    public function boot() {
+        $this->register_routes();
+
+        add_action( 'set_logged_in_cookie', [$this, 'update_cookie'] );
+    }
+
+    public function update_cookie($logged_in_cookie) {
+        if (is_user_logged_in()) {
+            $_COOKIE[LOGGED_IN_COOKIE] = $logged_in_cookie;
+        }
+    }
+
+    public function get_free_membership() {
+        $post_title = self::FREE_SUBSCRIPTION_POST_TITLE;
+
+        $membership = new \WP_Query([
+            'post_type' => 'memberpressproduct',
+            'posts_per_page' => 1,
+            'title' => $post_title
+        ]);
+
+        return $membership->posts[0]->ID ?? null;
+    }
+
+    public function create_member(\WP_REST_Request $request) {
+        $params = $request->get_params();
+        $with_password = $params['with_password'] ?? false;
+        $do_login = $params['do_login'] ?? true;
+        $send_password_reset = $params['send_password_reset'] ?? true;
+        $data = $params['data'] ?? true;
+
+        $use_phone_pass = null;
+        $phone = null;
+        if($data) {
+            $use_phone_pass = $data['use_phone_pass'] ?? null;
+            $phone = $data['phone'] ?? null;
+        }
+        $user = null;
+
+
+        if(!$params['email'] || !filter_var($params['email'], FILTER_VALIDATE_EMAIL)) {
+            return new \WP_Error('missing_params', 'Missing required parameters', ['status' => 400]);
+        }
+
+        $username = $params['username'] ?? $params['email'];
+
+        $user = get_user_by('email', $params['email']);
+
+        if($user) {
+            if(!$user_id) {
+                return new \WP_Error('member_exists', 'Member already exists.', ['status' => 500]);
+            }
+        }
+        $subscr_data = [];
+            
+          /** Big block of memberpress stuff was here previously */ 
+
+        if($params['register_user']) {
+            $maybe_password = wp_generate_password(12, true, true);
+            $password = $params['password'] ?? $maybe_password;
+
+            $userdata = [
+                'user_login' => $username,
+                'user_pass' => $password,
+                'user_email' => $params['email'],
+                'role' => 'subscriber', // Adjust as necessary for your application
+                'user_registered' => current_time('mysql'),
+            ];
+        
+            $user_id = wp_insert_user($userdata);
+
+            if(!$user_id) {
+                return new \WP_Error('api_error', 'Failed to create user.', ['status' => 500]);
+            }
+
+            $wp_user = get_user_by('email', $params['email']);
+
+            if(!current_user_can('manage_options')) {
+                if($user->ID) {
+                    wp_set_current_user($user->ID);
+                    wp_set_auth_cookie($user->ID);
+
+                    if($do_login) {
+                        do_action('wp_login', $params['email'], $wp_user);
+                    }
+                    
+                    $user_login = $wp_user->user_login;
+                    
+                    if(false === $with_password) {
+                        $user->send_password_notification('welcome');
+                    } elseif(true === $send_password_reset) {
+                        $user->send_password_notification('reset');
+                    }
+                }
+            }  
+        }
+        
+        $data = [
+            'status' => 'success',
+            'user_id' => $user ? $user->ID : null,
+            'with_password' => $with_password,
+            'message' => $params['register_user'] ? 'Member created successfully' : 'Continue',
+            'redirect' => $params['redirect_url'] ?? '',
+            'rest_nonce' => wp_create_nonce('wp_rest'),
+            'data' => $response_body ?? null,
+        ];
+
+        return rest_ensure_response($data);
+    }
+
+
+    public function update_user(\WP_REST_Request $request) {
+        $params = $request->get_params();
+        $user_id = $params['user_id'] ?? get_current_user_id();
+        $first_name = $params['first_name'] ?? '';
+        $last_name = $params['last_name'] ?? '';
+        $email = $params['email'] ?? null;
+
+        if(!$user_id) {
+            return new \WP_Error('missing_user_id', 'User ID is missing', ['status' => 400]);
+        }
+
+        if(null !== $first_name) {
+            $updated_first_name = wp_update_user([
+                'ID' => $user_id,
+                'first_name' => $first_name
+            ]);
+        }
+
+        if(null !== $last_name) {
+            $updated_last_name = wp_update_user([
+                'ID' => $user_id,
+                'last_name' => $last_name
+            ]);
+        }
+
+        if(null === $email || false === filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return new \WP_Error('invalid_email', 'Invalid email address', ['status' => 400]);
+        }
+
+        $updated_email = wp_update_user([
+            'ID' => $user_id,
+            'user_email' => $email
+        ]);
+
+        $data = [
+            "success" => true,
+            "message" => "User updated successfully",
+            "user_id" => $user_id,
+            "data" => [
+                "user_id" => $user_id,
+                "first_name" => $params['first_name'] ?? $updated_first_name,
+                "last_name" => $params['last_name'] ?? $updated_last_name,
+                "email" => $params['email'] ?? $updated_email,
+            ]
+        ];
+
+        return new \WP_REST_Response($data);
+    }
+
+
+    public function update_subscription(\WP_REST_Request $request) {
+        $params = $request->get_params();
+        $user_email = $params['user_email'] ?? null;
+        $user_id = $params['user_id'] ?? null;
+        $subscription_id = $params['subscription_id'] ?? null;
+        $membership_id = $params['membership_id'] ?? null;
+        $status = $params['status'] ?? null;
+    
+        $api_key = get_option('mpdt_api_key', '');
+
+        if(!$params['user_id'] && $user_email)  {
+            $user = get_user_by('email', $user_email);
+            $user_id = $user->ID;
+        }
+    
+        if (!$user_id || !$subscription_id || !$membership_id || !$status) {
+            return rest_ensure_response(['error' => 'Missing required parameters'], 400);
+        }
+    
+        $subscription = new \MeprSubscription($subscription_id);
+        $created_at = $subscription->created_at;
+        $subscr_id = $subscription->subscr_id;
+    
+        $mp_endpoint = 'wp-json/mp/v1/subscriptions/' . $subscription_id;
+        $url = trailingslashit($this->get_site_url()) . $mp_endpoint;
+    
+        $data = [
+            'subscr_id' => $subscr_id,
+            'member' => $user_id,
+            'membership' => $membership_id,
+            'status' => $status,
+            'created_at' => $created_at
+        ];
+    
+        $request_args = [
+            'body' => wp_json_encode($data),
+            'headers' => [
+                'Content-Type' => 'application/json',
+                'MEMBERPRESS-API-KEY' => $api_key,
+            ]
+        ];
+    
+        $response = wp_remote_post($url, $request_args);
+    
+        if (is_wp_error($response)) {
+            return rest_ensure_response(['error' => 'Request failed', 'details' => $response->get_error_message()], 500);
+        }
+    
+        $response_body = wp_remote_retrieve_body($response);
+        $decoded_response = json_decode($response_body, true);
+
+        $response = [
+            'success' => true,
+            'message' => 'Your membership has been updated. Please wait while the page reloads.',
+            'mp' => $decoded_response
+        ];
+    
+        return rest_ensure_response($response);
+    }
+
+    public function login_user_in_auth0($email, $password) {
+        $body = [
+            'grant_type' => 'password',
+            'client_id' => self::CLIENT_ID,
+            'client_secret' => self::CLIENT_SECRET,
+            'username' => $email, 
+            'password' => $password,          
+            'audience' => self::AUDIENCE,
+            'scope' => 'openid profile email',       
+        ];  
+
+        $url = 'https://login.otslr-dev.com/oauth/token';
+
+        $response = wp_remote_post($url, [
+            'body' => json_encode($body),
+            'headers' => [
+                'Content-Type' => 'application/json'
+            ]
+        ]);
+
+        if (is_wp_error($response)) {
+            $error_message = $response->get_error_message();
+            echo "Something went wrong: $error_message";
+            return;
+        }
+
+        $response_body = wp_remote_retrieve_body($response);
+        $data = json_decode($response_body, true);
+
+        // Verify the token in the response
+        if (isset($data['access_token'])) {
+            $access_token = $data['access_token'];
+            echo "User logged in successfully! Access token: $access_token";
+        } else {
+            echo "Error logging in: " . $data['error_description'];
+        }
+    }
+}
